@@ -1,20 +1,12 @@
 FROM ubuntu:24.04
 
-# Prevent interactive dialogs
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
-# Prevent starting services during installation
 RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d
 
-# Create non-root user
-RUN useradd -m -s /bin/bash appuser && \
-	mkdir -p /home/appuser/.vnc /workspace && \
-	chown -R appuser:appuser /home/appuser /workspace
-
-# Install desktop stack and native Firefox
-# FIX: Added required space between 'deb' and '[signed-by...]'
+# Install stack and native Firefox
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends ca-certificates curl wget gnupg && \
 	install -d -m 0755 /etc/apt/keyrings && \
@@ -34,20 +26,26 @@ RUN apt-get update && \
 	apt-get clean && \
 	rm -rf /var/lib/apt/lists/*
 
+# Hardening: Firefox Security Policies
+RUN mkdir -p /usr/lib/firefox/distribution && \
+	printf '{"policies":{"DisableAppUpdate":true,"DisableFirefoxStudies":true,"DisableTelemetry":true,"DisablePocket":true,"OverrideFirstRunPage":"","DontCheckDefaultBrowser":true}}' > /usr/lib/firefox/distribution/policies.json
+
+# Create user and symlink hardcoded read-only system paths into the writable RAM disk
+RUN useradd -m -s /bin/bash appuser && \
+	rm -rf /home/appuser /tmp /var/tmp && \
+	ln -s /dev/shm/home /home/appuser && \
+	ln -s /dev/shm/tmp /tmp && \
+	ln -s /dev/shm/tmp /var/tmp
+
 COPY start.sh /usr/local/bin/start.sh
-COPY supervisord.conf /etc/supervisor/supervisord.conf
+RUN chmod +x /usr/local/bin/start.sh
 
-RUN chmod +x /usr/local/bin/start.sh && \
-	chown -R appuser:appuser /etc/supervisor
-
+# Run natively as the standard user.
 USER appuser
-ENV HOME=/home/appuser
 ENV USER=appuser
 ENV LOGNAME=appuser
-WORKDIR /home/appuser
 
 LABEL name="novnc-xfce-poc"
-
 EXPOSE 6901
 
 CMD ["/usr/local/bin/start.sh"]
