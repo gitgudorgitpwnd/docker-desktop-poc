@@ -45,6 +45,9 @@ USER appuser
 ENV USER=appuser
 ENV LOGNAME=appuser
 
+# Default: do not expose noVNC beyond container loopback
+ENV NOVNC_BIND=127.0.0.1
+
 LABEL name="novnc-xfce-poc"
 EXPOSE 6901
 

@@ -25,9 +25,17 @@ export DISPLAY="${DISPLAY:-:1}"
 export VNC_PORT="${VNC_PORT:-5901}"
 export NOVNC_PORT="${NOVNC_PORT:-6901}"
 export VNC_PASSWORD="${VNC_PASSWORD:-password}"
+export NOVNC_BIND="${NOVNC_BIND:-127.0.0.1}"
+export VNC_PASSWORD="${VNC_PASSWORD:-}"
 export SCREEN_WIDTH="${SCREEN_WIDTH:-1600}"
 export SCREEN_HEIGHT="${SCREEN_HEIGHT:-900}"
 export SCREEN_DEPTH="${SCREEN_DEPTH:-24}"
+
+# Require an explicit password (fail closed)
+if [[ -z "${VNC_PASSWORD}" ]]; then
+	echo "ERROR: VNC_PASSWORD must be set (refusing to start with a default)." >&2
+	exit 2
+fi
 
 # Prepare VNC Auth
 x11vnc -storepasswd "${VNC_PASSWORD}" "$HOME/.vnc/passwd" >/dev/null 2>&1
